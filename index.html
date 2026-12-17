@@ -1,109 +1,697 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>반응속도 테스트</title>
-    <style>
-        body {
-            font-family: 'Arial', sans-serif;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-            background-color: #f0f2f5;
-            user-select: none;
-        }
-        #screen {
-            width: 80%;
-            max-width: 600px;
-            height: 400px;
-            border-radius: 15px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            color: white;
-            font-size: 36px;
-            font-weight: bold;
-            text-align: center;
-            cursor: pointer;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.19);
-            transition: background-color 0.1s ease;
-        }
-        /* 대기 상태: 파란색 */
-        .waiting {
-            background-color: #2b8a3e;
-        }
-        /* 준비 상태: 빨간색 */
-        .ready {
-            background-color: #e03131;
-        }
-        /* 클릭 상태: 초록색 */
-        .now {
-            background-color: #1c7ed6;
-        }
-        #result {
-            margin-top: 20px;
-            font-size: 18px;
-            color: #333;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>Milli Second | 반응속도 측정</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0c1422;
+  --panel: #172438;
+  --panel-2: #202f45;
+  --line: #30425b;
+  --muted: #9aacc2;
+  --green: #20a875;
+  --green-light: #65e0ad;
+  --red: #bb4652;
+  --blue: #477fbd;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 28px 16px 36px;
+  background: radial-gradient(ellipse at top, #1a2b43 0%, var(--bg) 58%);
+  color: #f5f8fc;
+  font-family: Inter, Pretendard, "Noto Sans KR", Arial, sans-serif;
+}
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .48; cursor: not-allowed; }
+.shell { width: min(940px, 100%); margin: 0 auto; }
+header { text-align: center; margin: 2px 0 25px; }
+.brand-mark {
+  display: inline-grid; place-items: center;
+  width: 48px; height: 48px; border-radius: 15px;
+  background: linear-gradient(145deg, #2bc28a, #147653);
+  color: white; font-size: 18px; font-weight: 900;
+  letter-spacing: -1px; box-shadow: 0 8px 25px #0c9a6940;
+}
+h1 { margin: 12px 0 7px; font-size: clamp(31px, 6vw, 43px); letter-spacing: -.8px; }
+.subtitle { max-width: 650px; margin: 0 auto; color: var(--muted); line-height: 1.7; font-size: 14px; }
+.panel {
+  background: linear-gradient(160deg, #1b2a40, #152236);
+  border: 1px solid #ffffff12; border-radius: 20px;
+  padding: 22px; box-shadow: 0 15px 45px #0003;
+}
+.panel + .panel { margin-top: 18px; }
+.section-title { margin: 0 0 15px; font-size: 17px; letter-spacing: -.2px; }
+.participant-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 7px; }
+.field label { color: #bdcadd; font-size: 13px; }
+input {
+  min-width: 0; width: 100%; padding: 12px 13px;
+  color: #f6f8fb; background: #0e1a2b;
+  border: 1px solid var(--line); border-radius: 10px; outline: none;
+}
+input:focus { border-color: #54c99b; box-shadow: 0 0 0 3px #20a87520; }
+input::placeholder { color: #71839a; }
+.hint { color: var(--muted); font-size: 12px; line-height: 1.65; margin: 11px 0 0; }
+.stage {
+  min-height: 330px; margin-top: 18px; border-radius: 20px;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; padding: 24px; cursor: crosshair; user-select: none;
+  touch-action: manipulation; background: #2d4059; border: 1px solid #ffffff10;
+  transition: none !important; animation: none !important;
+}
+.stage.wait { background: #a83f4b; }
+.stage.go { background: #13865e; }
+.stage.done { background: #243c50; }
+.stage h2 { margin: 0; font-size: clamp(34px, 7vw, 54px); letter-spacing: 1px; }
+.stage p { margin: 12px 0 0; color: #e1eaf3; font-size: 14px; line-height: 1.6; }
+.result-line { min-height: 72px; display: flex; justify-content: center; align-items: baseline; gap: 8px; margin: 8px 0 0; }
+.result-number { color: var(--green-light); font-size: clamp(44px, 8vw, 58px); font-weight: 800; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
+.result-unit { color: #c0cede; font-size: 17px; }
+.action-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+.btn {
+  border: 0; border-radius: 10px; padding: 13px 18px;
+  color: #fff; font-weight: 700; font-size: 14px;
+  background: var(--green); transition: filter .15s ease;
+}
+.btn:hover:not(:disabled) { filter: brightness(1.12); }
+.btn.secondary { background: #3b506b; }
+.btn.blue { background: #356da4; }
+.btn.danger { background: #a83f4b; }
+.progress-wrap { margin-top: 23px; }
+.progress-head { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+.progress-track { height: 7px; overflow: hidden; border-radius: 99px; background: #0e1a2b; }
+.progress-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #16865e, #65e0ad); transition: width .2s ease; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; }
+.stat { min-width: 0; padding: 15px 10px; border-radius: 12px; background: #213149; text-align: center; }
+.stat small { display: block; color: var(--muted); font-size: 12px; }
+.stat strong { display: block; margin-top: 8px; font-size: clamp(16px, 3vw, 21px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.grid-two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+.grid-two .panel { margin: 0; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 260px; }
+th, td { padding: 11px 8px; border-bottom: 1px solid #ffffff12; text-align: center; font-size: 13px; }
+th { color: var(--muted); font-size: 12px; font-weight: 600; }
+tbody tr:last-child td { border-bottom: 0; }
+.empty { text-align: center; color: #8395ab; padding: 24px 8px; font-size: 13px; }
+.rank-number { display: inline-grid; place-items: center; width: 25px; height: 25px; border-radius: 8px; background: #30445e; font-weight: 800; }
+.rank-number.first { background: #987331; }
+.rank-number.second { background: #65788d; }
+.rank-number.third { background: #805b45; }
+.status { min-height: 22px; margin: 13px 0 0; text-align: center; color: #d0deed; font-size: 13px; line-height: 1.6; }
+.status.success { color: #78e2b5; }
+.status.warning { color: #ffd18a; }
+details { margin-top: 18px; }
+summary { cursor: pointer; color: #c3d0df; font-size: 13px; padding: 6px 0; }
+.admin-content { padding-top: 14px; }
+.admin-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+footer { margin-top: 24px; padding: 22px; border: 1px solid #ffffff12; border-radius: 18px; background: #111d2e; }
+footer h2 { margin: 0 0 7px; font-size: 15px; }
+footer p { color: var(--muted); font-size: 12px; line-height: 1.65; margin: 0 0 15px; }
+.member-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.member-card { padding: 12px; background: #1a2a40; border-radius: 12px; }
+.member-card strong { display: block; color: #a8bad0; font-size: 12px; margin-bottom: 9px; }
+.member-card .field + .field { margin-top: 8px; }
+.member-card input { padding: 9px 10px; font-size: 12px; }
+.footer-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+.footer-note { margin-top: 16px; padding-top: 13px; border-top: 1px solid #ffffff12; text-align: center; color: #7f91a8; font-size: 11px; line-height: 1.7; }
+@media (max-width: 700px) {
+  .grid-two { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .member-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  body { padding: 18px 11px 25px; }
+  .panel { padding: 17px; }
+  .participant-grid { grid-template-columns: 1fr; }
+  .stage { min-height: 290px; }
+  .action-row .btn { flex: 1 1 100%; }
+  .admin-row { grid-template-columns: 1fr; }
+}
+</style>
 </head>
 <body>
-    <h1>Millisecond</h1>
-    <div id="screen" class="waiting">클릭해서 시작하세요.</div>
-    <div id="result"></div>
+<div class="shell">
+  <header>
+    <div class="brand-mark">MS</div>
+    <h1>Milli Second</h1>
+    <p class="subtitle">우석고등학교 동아리 공돌이 1조에서 제작한 반응속도 측정 사이트입니다.<br>화면의 색이 초록색으로 바뀌는 순간, 최대한 빠르게 클릭하세요.</p>
+  </header>
 
-    <script>
-        const $screen = document.querySelector('#screen');
-        const $result = document.querySelector('#result');
+  <section class="panel">
+    <h2 class="section-title">참가자 정보</h2>
+    <div class="participant-grid">
+      <div class="field">
+        <label for="studentId">학번</label>
+        <input id="studentId" type="text" inputmode="numeric" maxlength="20" placeholder="예: 10501" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="studentName">이름</label>
+        <input id="studentName" type="text" maxlength="20" placeholder="이름을 입력하세요" autocomplete="off">
+      </div>
+    </div>
+    <p class="hint">공식 측정 결과를 순위에 등록하려면 학번과 이름을 입력하세요. 연습 측정은 참가자 정보 없이도 이용할 수 있습니다.</p>
+  </section>
 
-        let startTime;
-        let endTime;
-        let timeoutId;
-        let records = [];
+  <main class="panel" aria-label="반응속도 측정">
+    <div id="stage" class="stage" role="button" tabindex="0" aria-label="반응속도 측정 영역">
+      <h2 id="stageTitle">READY?</h2>
+      <p id="stageDescription">공식 측정 또는 연습 측정을 선택하세요.</p>
+    </div>
 
-        $screen.addEventListener('click', () => {
-            // 1. 대기 상태 (클릭하면 준비 상태로 변경)
-            if ($screen.classList.contains('waiting')) {
-                $screen.classList.remove('waiting');
-                $screen.classList.add('ready');
-                $screen.textContent = '파란색이 되면 클릭하세요!';
-                
-                // 2초 ~ 5초 사이의 랜덤한 시간 후 초록색으로 변경
-                timeoutId = setTimeout(() => {
-                    startTime = new Date();
-                    $screen.classList.remove('ready');
-                    $screen.classList.add('now');
-                    $screen.textContent = '지금 클릭하세요!!!';
-                }, Math.floor(Math.random() * 3000) + 2000);
+    <div class="result-line" aria-live="polite">
+      <span id="resultValue" class="result-number">---</span>
+      <span class="result-unit">ms</span>
+    </div>
 
-            // 2. 준비 상태 (너무 빨리 클릭한 경우 성급한 클릭 처리)
-            } else if ($screen.classList.contains('ready')) {
-                clearTimeout(timeoutId);
-                $screen.classList.remove('ready');
-                $screen.classList.add('waiting');
-                $screen.textContent = '너무 빨랐습니다! 다시 시작하려면 클릭하세요.';
-                
-            // 3. 클릭 상태 (반응 속도 측정 및 결과 표시)
-            } else if ($screen.classList.contains('now')) {
-                endTime = new Date();
-                const currentRecord = endTime - startTime; // 밀리초(ms) 단위 계산
-                records.push(currentRecord);
-                
-                // 평균값 계산
-                const average = records.reduce((a, c) => a + c) / records.length;
-                
-                $result.innerHTML = `이번 속도: <b>${currentRecord}ms</b><br>평균 속도: <b>${Math.round(average)}ms</b>`;
-                
-                $screen.classList.remove('now');
-                $screen.classList.add('waiting');
-                $screen.textContent = '클릭해서 다시 시작하세요.';
-            }
-        });
-    </script>
+    <div class="action-row">
+      <button id="officialBtn" class="btn">공식 측정 시작 · 10회</button>
+      <button id="practiceBtn" class="btn blue">연습 측정</button>
+      <button id="resetSessionBtn" class="btn secondary">현재 측정 초기화</button>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-head">
+        <span id="progressLabel">공식 측정 진행</span>
+        <span id="progressCount">0 / 10회</span>
+      </div>
+      <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><small>이번 평균</small><strong id="averageValue">---</strong></div>
+      <div class="stat"><small>이번 최고 기록</small><strong id="bestValue">---</strong></div>
+      <div class="stat"><small>이번 중앙값</small><strong id="medianValue">---</strong></div>
+      <div class="stat"><small>공식 측정 횟수</small><strong id="countValue">0회</strong></div>
+    </div>
+    <p id="statusMessage" class="status" aria-live="polite">공식 측정은 10회 완료 후 평균 기록으로 순위에 도전합니다.</p>
+  </main>
+
+  <div class="grid-two">
+    <section class="panel">
+      <h2 class="section-title">이번 측정 기록</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>회차</th><th>반응속도</th><th>구분</th></tr></thead>
+          <tbody id="sessionHistory"><tr><td colspan="3" class="empty">아직 공식 측정 기록이 없습니다.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title">TOP 3 랭킹</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>순위</th><th>이름 · 학번</th><th>평균 기록</th></tr></thead>
+          <tbody id="rankingBody"><tr><td colspan="3" class="empty">등록된 랭킹이 없습니다.</td></tr></tbody>
+        </table>
+      </div>
+      <p class="hint">공식 측정 10회의 평균이 빠를수록 높은 순위에 등록됩니다. 한 학번은 가장 빠른 평균 기록만 유지합니다.</p>
+    </section>
+  </div>
+
+  <section class="panel">
+    <details>
+      <summary>관리자 메뉴 · 전체 기록 삭제</summary>
+      <div class="admin-content">
+        <p class="hint">비밀번호를 입력해야 저장된 TOP 3 랭킹을 삭제할 수 있습니다.</p>
+        <div class="admin-row">
+          <div class="field">
+            <label for="adminPassword">관리자 비밀번호</label>
+            <input id="adminPassword" type="password" placeholder="비밀번호 입력" autocomplete="off">
+          </div>
+          <button id="deleteRankingBtn" class="btn danger">전체 기록 삭제</button>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <footer>
+    <!-- 아래 내용을 HTML에서 직접 수정해 조원 정보를 입력하세요. -->
+    <div class="footer-note">
+      제작: 우석고등학교 동아리 공돌이 1조<br>
+      조원: 학번 이름 · 학번 이름 · 학번 이름<br>
+      Milli Second | 반응속도는 기기, 브라우저, 화면 주사율 및 입력 장치에 따라 달라질 수 있습니다.
+    </div>
+  </footer>
+</div>
+
+<script>
+// =============================================
+// 설정
+// =============================================
+const MAX_ROUNDS = 10;
+const ADMIN_PASSWORD = "1234"; // 반드시 원하는 비밀번호로 변경하세요.
+const RANKING_KEY = "milliSecondRanking_v1";
+
+const stage = document.getElementById("stage");
+const stageTitle = document.getElementById("stageTitle");
+const stageDescription = document.getElementById("stageDescription");
+const resultValue = document.getElementById("resultValue");
+const officialBtn = document.getElementById("officialBtn");
+const practiceBtn = document.getElementById("practiceBtn");
+const statusMessage = document.getElementById("statusMessage");
+
+let state = "ready"; // ready | wait | go | result
+let mode = null; // official | practice
+let startTime = 0;
+let waitTimer = null;
+let frameId = null;
+let officialRecords = [];
+let participant = null;
+let officialSessionStarted = false;
+
+// =============================================
+// localStorage 안전 처리
+// =============================================
+function readStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (error) {
+    console.error("저장된 데이터를 읽지 못했습니다:", error);
+    return fallback;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (error) {
+    console.error("데이터 저장에 실패했습니다:", error);
+    setStatus("브라우저 저장 공간에 기록을 저장하지 못했습니다.", "warning");
+    return false;
+  }
+}
+
+// =============================================
+// 공통 UI
+// =============================================
+function setStatus(message, type = "") {
+  statusMessage.textContent = message;
+  statusMessage.className = "status" + (type ? " " + type : "");
+}
+
+function showStage(title, description, className = "") {
+  stage.className = "stage" + (className ? " " + className : "");
+  stageTitle.textContent = title;
+  stageDescription.textContent = description;
+}
+
+function setButtonsDisabled(disabled) {
+  officialBtn.disabled = disabled;
+  practiceBtn.disabled = disabled;
+}
+
+function updateOfficialButton() {
+  if (officialRecords.length >= MAX_ROUNDS) {
+    officialBtn.textContent = "새 공식 측정 시작";
+  } else if (officialRecords.length > 0) {
+    officialBtn.textContent = `공식 측정 계속 · ${officialRecords.length + 1}/${MAX_ROUNDS}회`;
+  } else {
+    officialBtn.textContent = "공식 측정 시작 · 10회";
+  }
+}
+
+function updateProgress() {
+  const count = officialRecords.length;
+  document.getElementById("progressCount").textContent = `${count} / ${MAX_ROUNDS}회`;
+  document.getElementById("progressFill").style.width = `${count / MAX_ROUNDS * 100}%`;
+}
+
+// =============================================
+// 공식 측정
+// =============================================
+function startOfficial() {
+  if (state === "wait" || state === "go") return;
+
+  // 10회를 완료한 뒤에는 새 참가자의 측정을 시작합니다.
+  if (officialRecords.length >= MAX_ROUNDS) {
+    officialRecords = [];
+    participant = null;
+    officialSessionStarted = false;
+    renderSessionHistory();
+    updateStats();
+    updateProgress();
+    resultValue.textContent = "---";
+  }
+
+  if (!officialSessionStarted) {
+    const studentId = document.getElementById("studentId").value.trim();
+    const studentName = document.getElementById("studentName").value.trim();
+
+    if (!studentId || !studentName) {
+      setStatus("공식 측정을 시작하려면 학번과 이름을 모두 입력하세요.", "warning");
+      document.getElementById(!studentId ? "studentId" : "studentName").focus();
+      return;
+    }
+
+    participant = { studentId, studentName };
+    officialSessionStarted = true;
+  }
+
+  mode = "official";
+  document.getElementById("progressLabel").textContent = "공식 측정 진행";
+  setStatus(`공식 측정 ${officialRecords.length + 1}/${MAX_ROUNDS}회차입니다. 초록색 신호를 기다리세요.`);
+  beginRound();
+}
+
+// =============================================
+// 연습 측정
+// =============================================
+function startPractice() {
+  if (state === "wait" || state === "go") return;
+
+  mode = "practice";
+  document.getElementById("progressLabel").textContent = "연습 측정 · 기록 미반영";
+  setStatus("연습 측정입니다. 결과는 공식 기록과 랭킹에 저장되지 않습니다.");
+  beginRound();
+}
+
+// =============================================
+// 한 회차 시작
+// =============================================
+function beginRound() {
+  clearTimeout(waitTimer);
+  if (frameId !== null) cancelAnimationFrame(frameId);
+
+  state = "wait";
+  resultValue.textContent = "---";
+  showStage("WAIT...", "초록색으로 바뀔 때까지 기다리세요.", "wait");
+  setButtonsDisabled(true);
+
+  const delay = 1800 + Math.random() * 3200;
+
+  waitTimer = setTimeout(() => {
+    // 브라우저가 다음 화면 프레임을 준비할 때 신호를 표시합니다.
+    frameId = requestAnimationFrame(() => {
+      showStage("CLICK NOW!", "지금 바로 클릭하세요!", "go");
+      // 입력 측정도 performance.now() 기준으로 통일합니다.
+      startTime = performance.now();
+      state = "go";
+    });
+  }, delay);
+}
+
+// =============================================
+// 클릭 입력 및 시간 계산
+// =============================================
+function handleReaction() {
+  if (state === "wait") {
+    clearTimeout(waitTimer);
+    if (frameId !== null) cancelAnimationFrame(frameId);
+
+    state = "ready";
+    showStage("TOO EARLY!", "초록색 신호가 나타난 뒤에 클릭해야 합니다.");
+    setButtonsDisabled(false);
+    updateOfficialButton();
+    setStatus("너무 일찍 클릭했습니다. 다시 시도하세요.", "warning");
+    return;
+  }
+
+  if (state !== "go") return;
+
+  // 모든 브라우저에서 동일한 시간 API로 경과 시간을 계산합니다.
+  const inputTime = performance.now();
+  const reactionTime = inputTime - startTime;
+
+  if (!Number.isFinite(reactionTime) || reactionTime < 0) {
+    state = "ready";
+    showStage("다시 시도", "시간 측정값을 확인할 수 없습니다.");
+    setButtonsDisabled(false);
+    setStatus("이번 입력은 유효하지 않아 기록하지 않았습니다.", "warning");
+    return;
+  }
+
+  state = "result";
+  showStage("SUCCESS!", mode === "practice" ? "연습 측정 완료 · 공식 기록에는 반영되지 않습니다." : "공식 측정 완료");
+  resultValue.textContent = reactionTime.toFixed(2);
+  setButtonsDisabled(false);
+
+  if (mode === "practice") {
+    setStatus(`연습 결과: ${reactionTime.toFixed(2)}ms · 공식 기록과 랭킹에는 저장되지 않았습니다.`, "success");
+  } else {
+    officialRecords.push(reactionTime);
+    renderSessionHistory();
+    updateStats();
+    updateProgress();
+
+    if (officialRecords.length < MAX_ROUNDS) {
+      setStatus(`${officialRecords.length}회 측정 완료. 공식 측정 버튼을 눌러 다음 회차를 진행하세요.`, "success");
+    } else {
+      completeOfficialSession();
+    }
+  }
+
+  updateOfficialButton();
+}
+
+// =============================================
+// 공식 측정 완료 및 TOP 3 반영
+// =============================================
+function completeOfficialSession() {
+  const average = officialRecords.reduce((sum, value) => sum + value, 0) / officialRecords.length;
+  const best = Math.min(...officialRecords);
+  const sorted = [...officialRecords].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const median = (sorted[mid - 1] + sorted[mid]) / 2;
+
+  const leaderboard = readStorage(RANKING_KEY, []);
+  const existingIndex = leaderboard.findIndex(item => item.studentId === participant.studentId);
+  const candidate = {
+    studentId: participant.studentId,
+    studentName: participant.studentName,
+    average,
+    date: new Date().toLocaleString("ko-KR")
+  };
+
+  if (existingIndex >= 0) {
+    // 같은 학번은 더 빠른 평균 기록만 갱신합니다.
+    if (average < leaderboard[existingIndex].average) {
+      leaderboard[existingIndex] = candidate;
+    }
+  } else {
+    leaderboard.push(candidate);
+  }
+
+  leaderboard.sort((a, b) => a.average - b.average);
+  const topThree = leaderboard.slice(0, 3);
+  const saved = writeStorage(RANKING_KEY, topThree);
+
+  renderRanking();
+  updateStats();
+  officialSessionStarted = false;
+
+  const rank = topThree.findIndex(item => item.studentId === participant.studentId);
+  const rankText = rank >= 0
+    ? `현재 ${rank + 1}위에 등록되었습니다!`
+    : "이번 평균 기록은 TOP 3에 들지 못했습니다.";
+
+  setStatus(`10회 완료 · 평균 ${average.toFixed(2)}ms · 최고 ${best.toFixed(2)}ms · 중앙값 ${median.toFixed(2)}ms. ${saved ? rankText : "랭킹 저장에 실패했습니다."}`, saved && rank >= 0 ? "success" : "warning");
+  showStage("10 / 10 COMPLETE", "공식 측정이 끝났습니다. 평균 기록으로 순위를 확인하세요.", "done");
+}
+
+// =============================================
+// 이번 측정 기록 / 통계
+// =============================================
+function renderSessionHistory() {
+  const body = document.getElementById("sessionHistory");
+  body.replaceChildren();
+
+  if (officialRecords.length === 0) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 3;
+    cell.className = "empty";
+    cell.textContent = "아직 공식 측정 기록이 없습니다.";
+    row.appendChild(cell);
+    body.appendChild(row);
+    return;
+  }
+
+  officialRecords.forEach((value, index) => {
+    const row = document.createElement("tr");
+    [String(index + 1), `${value.toFixed(2)}ms`, "공식"].forEach(text => {
+      const cell = document.createElement("td");
+      cell.textContent = text;
+      row.appendChild(cell);
+    });
+    body.appendChild(row);
+  });
+}
+
+function updateStats() {
+  const averageEl = document.getElementById("averageValue");
+  const bestEl = document.getElementById("bestValue");
+  const medianEl = document.getElementById("medianValue");
+  const countEl = document.getElementById("countValue");
+
+  if (officialRecords.length === 0) {
+    averageEl.textContent = "---";
+    bestEl.textContent = "---";
+    medianEl.textContent = "---";
+    countEl.textContent = "0회";
+    return;
+  }
+
+  const sorted = [...officialRecords].sort((a, b) => a - b);
+  const average = officialRecords.reduce((sum, value) => sum + value, 0) / officialRecords.length;
+  const middle = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+
+  averageEl.textContent = `${average.toFixed(2)}ms`;
+  bestEl.textContent = `${sorted[0].toFixed(2)}ms`;
+  medianEl.textContent = `${median.toFixed(2)}ms`;
+  countEl.textContent = `${officialRecords.length}회`;
+}
+
+// =============================================
+// TOP 3 렌더링
+// =============================================
+function renderRanking() {
+  const body = document.getElementById("rankingBody");
+  const ranking = readStorage(RANKING_KEY, [])
+    .filter(item => item && typeof item.average === "number")
+    .sort((a, b) => a.average - b.average)
+    .slice(0, 3);
+
+  body.replaceChildren();
+
+  if (ranking.length === 0) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 3;
+    cell.className = "empty";
+    cell.textContent = "등록된 랭킹이 없습니다.";
+    row.appendChild(cell);
+    body.appendChild(row);
+    return;
+  }
+
+  ranking.forEach((item, index) => {
+    const row = document.createElement("tr");
+    const rankCell = document.createElement("td");
+    const badge = document.createElement("span");
+    badge.className = "rank-number " + ["first", "second", "third"][index];
+    badge.textContent = String(index + 1);
+    rankCell.appendChild(badge);
+
+    const personCell = document.createElement("td");
+    personCell.textContent = `${item.studentName} · ${item.studentId}`;
+
+    const scoreCell = document.createElement("td");
+    scoreCell.textContent = `${item.average.toFixed(2)}ms`;
+
+    row.append(rankCell, personCell, scoreCell);
+    body.appendChild(row);
+  });
+}
+
+// =============================================
+// 비밀번호 확인 후 전체 랭킹 삭제
+// =============================================
+function deleteAllRanking() {
+  const passwordInput = document.getElementById("adminPassword");
+
+  if (passwordInput.value !== ADMIN_PASSWORD) {
+    setStatus("관리자 비밀번호가 올바르지 않습니다.", "warning");
+    passwordInput.value = "";
+    passwordInput.focus();
+    return;
+  }
+
+  const confirmed = confirm("저장된 TOP 3 랭킹을 모두 삭제할까요? 이 작업은 되돌릴 수 없습니다.");
+  if (!confirmed) return;
+
+  try {
+    clearTimeout(waitTimer);
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    localStorage.removeItem(RANKING_KEY);
+
+    // 진행 중인 공식 측정 기록도 함께 초기화합니다.
+    officialRecords = [];
+    participant = null;
+    officialSessionStarted = false;
+    mode = null;
+    state = "ready";
+    resultValue.textContent = "---";
+    showStage("READY?", "공식 측정 또는 연습 측정을 선택하세요.");
+    setButtonsDisabled(false);
+    updateOfficialButton();
+    updateStats();
+    updateProgress();
+    renderSessionHistory();
+    renderRanking();
+
+    passwordInput.value = "";
+    setStatus("저장된 랭킹과 현재 측정 기록을 모두 삭제했습니다.", "success");
+  } catch (error) {
+    setStatus("기록 삭제에 실패했습니다.", "warning");
+  }
+}
+
+// =============================================
+// 이벤트 연결
+// =============================================
+officialBtn.addEventListener("click", startOfficial);
+practiceBtn.addEventListener("click", startPractice);
+document.getElementById("resetSessionBtn").addEventListener("click", () => {
+  if (state === "wait" || state === "go") {
+    clearTimeout(waitTimer);
+    if (frameId !== null) cancelAnimationFrame(frameId);
+  }
+  state = "ready";
+  mode = null;
+  officialRecords = [];
+  participant = null;
+  officialSessionStarted = false;
+  resultValue.textContent = "---";
+  showStage("READY?", "공식 측정 또는 연습 측정을 선택하세요.");
+  setButtonsDisabled(false);
+  updateOfficialButton();
+  updateStats();
+  updateProgress();
+  renderSessionHistory();
+  setStatus("현재 측정을 초기화했습니다. 저장된 TOP 3 랭킹은 유지됩니다.");
+});
+
+document.getElementById("deleteRankingBtn").addEventListener("click", deleteAllRanking);
+
+// 포인터 입력을 우선 처리합니다. state 전환으로 중복 입력을 방지합니다.
+stage.addEventListener("pointerdown", event => {
+  if (event.isPrimary === false) return;
+  if (event.pointerType === "mouse" && event.button !== 0) return;
+  handleReaction();
+});
+
+// 일부 브라우저나 입력 환경에서 pointer 이벤트가 전달되지 않을 때의 대체 처리.
+// pointerdown이 먼저 처리됐다면 state가 바뀌어 이 이벤트는 무시됩니다.
+stage.addEventListener("click", () => {
+  handleReaction();
+});
+
+document.addEventListener("keydown", event => {
+  if (event.code !== "Space" && event.code !== "Enter") return;
+  if (event.repeat) return;
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLButtonElement) return;
+  if (state === "wait" || state === "go") {
+    event.preventDefault();
+    handleReaction();
+  }
+});
+
+// 첫 화면 데이터 불러오기
+renderRanking();
+updateStats();
+updateProgress();
+updateOfficialButton();
+</script>
 </body>
 </html>
