@@ -2,7 +2,7 @@
 // 설정
 // =============================================
 const MAX_ROUNDS = 10;
-const ADMIN_PASSWORD = "1234"; // 반드시 원하는 비밀번호로 변경하세요.
+const ADMIN_PASSWORD = "11111111"; // 반드시 원하는 비밀번호로 변경하세요.
 const RANKING_KEY = "milliSecondRanking_v1";
 
 const stage = document.getElementById("stage");
